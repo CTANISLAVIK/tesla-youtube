@@ -9,20 +9,20 @@
 body{background:#0a0a0f;color:#e0e0e0;font-family:sans-serif;padding:15px;font-size:14px}
 h1{color:#00d4ff;text-align:center;font-size:1.3rem}
 .block{background:#0f0f1a;border:1px solid #2a2a3a;border-radius:8px;padding:10px;margin:8px 0}
-.mono{font-family:monospace;font-size:.75rem;color:#aaa;word-break:break-all}
+.mono{font-family:monospace;font-size:.75rem;color:#aaa;word-break:break-all;white-space:pre-wrap}
 .r{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid #222;font-size:.8rem;gap:10px}
 .ok{color:#4ade80}.fail{color:#f87171}
-.btn{width:100%;padding:15px;background:#003366;border:0;border-radius:8px;color:white;font-size:1rem;font-weight:bold;margin:5px 0}
+.btn{width:100%;padding:15px;background:#003366;border:0;border-radius:8px;color:white;font-size:1rem;font-weight:bold;margin:5px 0;cursor:pointer}
 </style>
 </head>
 <body>
 <h1>Tesla Probe V2</h1>
-<div class="block" id="status">Проверка браузера...</div>
-<div class="block"><b>User-Agent</b><p class="mono" id="ua"></p></div>
-<div class="block"><b>Engine</b><p class="mono" id="engine"></p></div>
+<div class="block" id="status">JavaScript загружается...</div>
+<div class="block"><b>User-Agent</b><p class="mono" id="ua">Ожидание...</p></div>
+<div class="block"><b>Engine</b><p class="mono" id="engine">Ожидание...</p></div>
 <div class="block"><b>APIs</b><div id="apis"></div></div>
-<div class="block"><b>Codecs</b><p class="mono" id="codecs"></p></div>
-<div class="block"><b>WebGL</b><p class="mono" id="webgl"></p></div>
+<div class="block"><b>Codecs</b><p class="mono" id="codecs">Ожидание...</p></div>
+<div class="block"><b>WebGL</b><p class="mono" id="webgl">Ожидание...</p></div>
 <div class="block">
 <b>Microphone</b>
 <button class="btn" id="mic">TEST MICROPHONE</button>
@@ -30,95 +30,141 @@ h1{color:#00d4ff;text-align:center;font-size:1.3rem}
 </div>
 <button class="btn" id="report">GENERATE REPORT</button>
 <button class="btn" id="copy">COPY REPORT</button>
-<div class="block mono" id="reportBox" style="display:none;white-space:pre-wrap"></div>
+<div class="block mono" id="reportBox" style="display:none"></div>
 
 <script>
-const ua=navigator.userAgent;
-const isTesla=/QtCarBrowser|Tesla/i.test(ua);
-const chrome=(ua.match(/Chrome\/(\d+)/)||[])[1]||'?';
-document.getElementById('ua').textContent=ua;
-document.getElementById('engine').textContent=
-'Chrome: '+chrome+' | Platform: '+navigator.platform+
-' | Cores: '+(navigator.hardwareConcurrency||'?')+
-' | RAM: '+(navigator.deviceMemory||'?')+' GB';
+(function(){
+try {
+var ua = navigator.userAgent || '?';
+var isTesla = /QtCarBrowser|Tesla/i.test(ua);
+var chrome = (ua.match(/Chrome\/(\d+)/) || [])[1] || '?';
+var tests = [];
+var report = '';
 
-document.getElementById('status').textContent=
-isTesla?'Tesla detected':'Standard browser';
-
-const tests=[
-['getUserMedia',!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)],
-['enumerateDevices',!!(navigator.mediaDevices&&navigator.mediaDevices.enumerateDevices)],
-['RTCPeerConnection',typeof RTCPeerConnection!=='undefined'],
-['PictureInPicture',!!document.pictureInPictureEnabled],
-['Fullscreen',!!document.fullscreenEnabled],
-['ServiceWorker','serviceWorker'in navigator],
-['WebSocket',typeof WebSocket!=='undefined'],
-['AudioContext',typeof AudioContext!=='undefined'],
-['MediaRecorder',typeof MediaRecorder!=='undefined'],
-['WebAssembly',typeof WebAssembly!=='undefined'],
-['Geolocation','geolocation'in navigator],
-['VideoDecoder',typeof VideoDecoder!=='undefined'],
-['VideoFrame',typeof VideoFrame!=='undefined'],
-['WebGL2',!!document.createElement('canvas').getContext('webgl2')]
-];
-
-document.getElementById('apis').innerHTML=tests.map(x=>
-'<div class="r"><span>'+x[0]+'</span><b class="'+(x[1]?'ok':'fail')+'">'+(x[1]?'YES':'NO')+'</b></div>'
-).join('');
-
-try{
-const v=document.createElement('video');
-document.getElementById('codecs').textContent=
-'H.264: '+v.canPlayType('video/mp4; codecs="avc1.42E01E"')+
-' | H.265: '+v.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"')+
-' | VP9: '+v.canPlayType('video/webm; codecs="vp9"');
-}catch(e){document.getElementById('codecs').textContent=e.message}
-
-try{
-const c=document.createElement('canvas');
-const gl=c.getContext('webgl');
-document.getElementById('webgl').textContent=gl?'WebGL: OK':'WebGL unavailable';
-}catch(e){document.getElementById('webgl').textContent=e.message}
-
-document.getElementById('mic').onclick=async()=>{
-const out=document.getElementById('micResult');
-try{
-const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-out.textContent='Microphone OK: '+(stream.getAudioTracks()[0].label||'available');
-stream.getTracks().forEach(t=>t.stop());
-}catch(e){out.textContent=e.name+': '+e.message}
-};
-
-let report='';
-document.getElementById('report').onclick=()=>{
-report=[
-'TESLA PROBE V2',
-'Time: '+new Date().toISOString(),
-'User-Agent: '+ua,
-'Tesla: '+isTesla,
-'Chrome: '+chrome,
-'Platform: '+navigator.platform,
-'Screen: '+screen.width+'x'+screen.height,
-'Cores: '+(navigator.hardwareConcurrency||'?'),
-'RAM: '+(navigator.deviceMemory||'?'),
-'',
-...tests.map(x=>x[0]+': '+(x[1]?'YES':'NO')),
-'Codecs: '+document.getElementById('codecs').textContent,
-'WebGL: '+document.getElementById('webgl').textContent
-].join('\n');
-document.getElementById('reportBox').style.display='block';
-document.getElementById('reportBox').textContent=report;
-};
-document.getElementById('copy').onclick=async()=>{
-if(!report){alert('Сначала нажми GENERATE REPORT');return}
-try{
-await navigator.clipboard.writeText(report);
-alert('Отчёт скопирован');
-}catch(e){
-document.getElementById('reportBox').style.display='block';
-alert('Выдели текст отчёта и скопируй вручную');
+function el(id) {
+  return document.getElementById(id);
 }
+
+function addTest(name, result) {
+  tests.push([name, !!result]);
+}
+
+el('ua').textContent = ua;
+el('engine').textContent =
+  'Chrome: ' + chrome +
+  ' | Platform: ' + (navigator.platform || '?') +
+  ' | Language: ' + (navigator.language || '?') +
+  ' | Cores: ' + (navigator.hardwareConcurrency || '?') +
+  ' | RAM: ' + (navigator.deviceMemory || '?') + ' GB';
+
+el('status').textContent = isTesla ? 'Tesla detected' : 'Standard browser';
+el('status').style.color = isTesla ? '#00d4ff' : '#4ade80';
+
+addTest('getUserMedia', !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia));
+addTest('enumerateDevices', !!(navigator.mediaDevices && navigator.mediaDevices.enumerateDevices));
+addTest('RTCPeerConnection', typeof window.RTCPeerConnection !== 'undefined');
+addTest('PictureInPicture', !!document.pictureInPictureEnabled);
+addTest('Fullscreen', !!(document.fullscreenEnabled || document.webkitFullscreenEnabled));
+addTest('ServiceWorker', 'serviceWorker' in navigator);
+addTest('WebSocket', typeof window.WebSocket !== 'undefined');
+addTest('AudioContext', typeof window.AudioContext !== 'undefined' || typeof window.webkitAudioContext !== 'undefined');
+addTest('MediaRecorder', typeof window.MediaRecorder !== 'undefined');
+addTest('WebAssembly', typeof window.WebAssembly !== 'undefined');
+addTest('Geolocation', 'geolocation' in navigator);
+addTest('VideoDecoder', typeof window.VideoDecoder !== 'undefined');
+addTest('VideoFrame', typeof window.VideoFrame !== 'undefined');
+addTest('WebGL2', !!document.createElement('canvas').getContext('webgl2'));
+
+var apiHtml = '';
+for (var i = 0; i < tests.length; i++) {
+  apiHtml += '<div class="r"><span>' + tests[i][0] +
+    '</span><b class="' + (tests[i][1] ? 'ok' : 'fail') +
+    '">' + (tests[i][1] ? 'YES' : 'NO') + '</b></div>';
+}
+el('apis').innerHTML = apiHtml;
+
+try {
+  var video = document.createElement('video');
+  el('codecs').textContent =
+    'H.264: ' + video.canPlayType('video/mp4; codecs="avc1.42E01E"') +
+    ' | H.265: ' + video.canPlayType('video/mp4; codecs="hev1.1.6.L120.90"') +
+    ' | VP9: ' + video.canPlayType('video/webm; codecs="vp9"');
+} catch(e) {
+  el('codecs').textContent = 'Error: ' + e.message;
+}
+
+try {
+  var canvas = document.createElement('canvas');
+  var gl = canvas.getContext('webgl');
+  el('webgl').textContent = gl ? 'WebGL: OK' : 'WebGL unavailable';
+} catch(e) {
+  el('webgl').textContent = 'Error: ' + e.message;
+}
+
+el('mic').onclick = function() {
+  var out = el('micResult');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    out.textContent = 'Microphone API unavailable';
+    return;
+  }
+  out.textContent = 'Testing...';
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream) {
+    var tracks = stream.getAudioTracks();
+    out.textContent = 'Microphone OK: ' + (tracks.length ? tracks[0].label : 'available');
+    for (var i = 0; i < tracks.length; i++) tracks[i].stop();
+  }).catch(function(e) {
+    out.textContent = e.name + ': ' + e.message;
+  });
 };
+
+el('report').onclick = function() {
+  var lines = [
+    'TESLA PROBE V2',
+    'Time: ' + new Date().toISOString(),
+    'User-Agent: ' + ua,
+    'Tesla: ' + isTesla,
+    'Chrome: ' + chrome,
+    'Platform: ' + navigator.platform,
+    'Screen: ' + screen.width + 'x' + screen.height,
+    'Cores: ' + (navigator.hardwareConcurrency || '?'),
+    'RAM: ' + (navigator.deviceMemory || '?'),
+    ''
+  ];
+
+  for (var j = 0; j < tests.length; j++) {
+    lines.push(tests[j][0] + ': ' + (tests[j][1] ? 'YES' : 'NO'));
+  }
+
+  lines.push('Codecs: ' + el('codecs').textContent);
+  lines.push('WebGL: ' + el('webgl').textContent);
+
+  report = lines.join('\n');
+  el('reportBox').style.display = 'block';
+  el('reportBox').textContent = report;
+  el('report').textContent = 'REPORT READY';
+};
+
+el('copy').onclick = function() {
+  if (!report) {
+    alert('Сначала нажми GENERATE REPORT');
+    return;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(report).then(function() {
+      alert('Report copied');
+    }).catch(function() {
+      alert('Скопируй текст отчёта вручную');
+    });
+  } else {
+    alert('Скопируй текст отчёта вручную');
+  }
+};
+
+} catch(e) {
+  document.getElementById('status').textContent = 'JavaScript ERROR: ' + e.message;
+  document.getElementById('status').style.color = '#f87171';
+}
+})();
 </script>
 </body>
 </html>
