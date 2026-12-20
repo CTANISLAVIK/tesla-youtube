@@ -1,0 +1,42 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tesla Video Test</title>
+<style>
+body{background:#101018;color:white;font-family:Arial,sans-serif;padding:15px}
+h2{color:#00d4ff}
+video{width:100%;background:black}
+button{width:100%;padding:16px;margin:8px 0;background:#087bd5;color:white;border:0;border-radius:8px;font-size:18px}
+#result{white-space:pre-wrap;word-break:break-word}
+</style>
+</head>
+<body>
+<h2>Tesla Video Test</h2>
+<video id="v" controls playsinline>
+<source src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4" type="video/mp4">
+</video>
+<button id="play">PLAY VIDEO</button>
+<div id="result">Ожидание...</div>
+<script>
+var v=document.getElementById('v');
+var r=document.getElementById('result');
+function log(s){r.textContent+= '\n'+s;}
+v.addEventListener('loadedmetadata',function(){
+r.textContent='VIDEO LOADED\nDuration: '+v.duration+' sec\nSize: '+v.videoWidth+'x'+v.videoHeight;
+});
+v.addEventListener('playing',function(){log('PLAYING');});
+v.addEventListener('pause',function(){log('PAUSED');});
+v.addEventListener('ended',function(){log('ENDED');});
+v.addEventListener('error',function(){
+log('VIDEO ERROR: '+(v.error?v.error.code:'unknown'));
+});
+document.getElementById('play').onclick=function(){
+v.play().then(function(){log('Play command accepted');})
+.catch(function(e){log('PLAY ERROR: '+e.name+' '+e.message);});
+};
+</script>
+</body>
+</html>
